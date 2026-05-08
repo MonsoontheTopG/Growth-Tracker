@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head><title>Icon Generator</title></head>
+<body>
+<canvas id="c192" width="192" height="192" style="display:none"></canvas>
+<canvas id="c512" width="512" height="512" style="display:none"></canvas>
+<script>
+function drawIcon(canvas) {
+  const ctx = canvas.getContext('2d');
+  const s = canvas.width;
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0,0,s,s);
+  // Green circle accent
+  ctx.beginPath();
+  ctx.arc(s*0.5, s*0.35, s*0.18, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(74,222,128,0.15)';
+  ctx.fill();
+  // Leaf / sprout icon
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = s * 0.05;
+  ctx.lineCap = 'round';
+  // stem
+  ctx.beginPath();
+  ctx.moveTo(s*0.5, s*0.72);
+  ctx.lineTo(s*0.5, s*0.38);
+  ctx.stroke();
+  // left leaf
+  ctx.beginPath();
+  ctx.moveTo(s*0.5, s*0.55);
+  ctx.bezierCurveTo(s*0.3, s*0.5, s*0.3, s*0.35, s*0.42, s*0.38);
+  ctx.stroke();
+  // right leaf
+  ctx.beginPath();
+  ctx.moveTo(s*0.5, s*0.48);
+  ctx.bezierCurveTo(s*0.7, s*0.43, s*0.7, s*0.28, s*0.58, s*0.31);
+  ctx.stroke();
+}
+['c192','c512'].forEach(id => {
+  const c = document.getElementById(id);
+  drawIcon(c);
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = id === 'c192' ? 'icon-192.png' : 'icon-512.png';
+  a.textContent = 'Download ' + a.download;
+  document.body.appendChild(a);
+  document.body.appendChild(document.createElement('br'));
+});
+</script>
+</body>
+</html>

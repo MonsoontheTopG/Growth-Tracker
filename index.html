@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Growth Tracker">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>My Growth Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131c;
+  --surface2: #1c1c2a;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0efe8;
+  --muted: #888899;
+  --hint: #444455;
+  --green: #4ade80;
+  --green-dim: rgba(74,222,128,0.12);
+  --green-glow: rgba(74,222,128,0.25);
+  --amber: #fbbf24;
+  --purple: #a78bfa;
+  --pink: #f472b6;
+  --blue: #60a5fa;
+  --coral: #fb923c;
+  --accent: #4ade80;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text)}
+body{display:flex;flex-direction:column;max-width:430px;margin:0 auto;position:relative}
+
+/* Ambient bg glow */
+body::before{content:'';position:fixed;top:-120px;left:50%;transform:translateX(-50%);width:300px;height:300px;background:radial-gradient(circle,rgba(74,222,128,0.06) 0%,transparent 70%);pointer-events:none;z-index:0}
+
+/* HEADER */
+.header{padding:env(safe-area-inset-top,20px) 20px 0;padding-top:calc(env(safe-area-inset-top,20px) + 12px);position:relative;z-index:10;flex-shrink:0}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.header-title{font-family:'DM Serif Display',serif;font-size:26px;line-height:1.15;color:var(--text)}
+.header-title span{color:var(--green);font-style:italic}
+.header-date{text-align:right}
+.header-date .day-name{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.header-date .day-num{font-size:28px;font-weight:300;color:var(--text);line-height:1}
+
+/* Break progress strip */
+.break-strip{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.break-track{flex:1;height:4px;background:var(--hint);border-radius:2px;overflow:hidden}
+.break-fill{height:100%;background:linear-gradient(90deg,#4ade80,#86efac);border-radius:2px;transition:width 0.6s ease}
+.break-label{font-size:11px;color:var(--muted);white-space:nowrap}
+.break-days{font-size:11px;font-weight:600;color:var(--green);white-space:nowrap}
+
+/* NAV TABS */
+.nav-tabs{display:flex;gap:4px;padding:12px 20px 0;flex-shrink:0;position:relative;z-index:10}
+.nav-tab{flex:1;padding:8px 4px;background:transparent;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;letter-spacing:0.04em;color:var(--muted);cursor:pointer;transition:all 0.2s;text-transform:uppercase}
+.nav-tab.active{background:var(--surface2);color:var(--text);border:0.5px solid var(--border2)}
+
+/* SCROLL AREA */
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 20px;padding-bottom:calc(env(safe-area-inset-bottom,20px) + 80px);position:relative;z-index:5}
+.scroll-area::-webkit-scrollbar{display:none}
+
+/* DATE NAV */
+.date-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.date-nav-btn{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:0.5px solid var(--border2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0}
+.date-nav-btn:active{transform:scale(0.9);background:var(--border2)}
+.date-nav-center{text-align:center}
+.date-nav-center .full-date{font-size:15px;font-weight:500;color:var(--text)}
+.date-nav-center .today-badge{display:inline-block;background:var(--green-dim);color:var(--green);font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;padding:2px 8px;border-radius:20px;margin-top:3px}
+
+/* DAY SUMMARY */
+.day-summary{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.day-ring{width:54px;height:54px;flex-shrink:0;position:relative}
+.day-ring svg{transform:rotate(-90deg)}
+.day-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.day-ring-pct{font-size:15px;font-weight:600;color:var(--text);line-height:1}
+.day-ring-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.day-summary-text{}
+.day-summary-text .summary-num{font-size:22px;font-weight:300;color:var(--text);line-height:1.1}
+.day-summary-text .summary-num strong{font-weight:600;color:var(--green)}
+.day-summary-text .summary-msg{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* SECTION */
+.section{margin-bottom:12px}
+.section-label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.section-label .s-icon{font-size:14px}
+.section-label .s-count{margin-left:auto;font-size:10px;color:var(--hint)}
+
+/* HABIT CARD */
+.habit-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;gap:12px;margin-bottom:6px;cursor:pointer;transition:all 0.15s;-webkit-user-select:none;user-select:none;position:relative;overflow:hidden}
+.habit-card::before{content:'';position:absolute;inset:0;background:var(--green-dim);opacity:0;transition:opacity 0.2s}
+.habit-card.done{border-color:rgba(74,222,128,0.2)}
+.habit-card.done::before{opacity:1}
+.habit-card:active{transform:scale(0.98)}
+.habit-check{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--hint);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;position:relative;z-index:1}
+.habit-card.done .habit-check{background:var(--green);border-color:var(--green)}
+.habit-check-inner{width:12px;height:12px;opacity:0;transition:opacity 0.2s}
+.habit-card.done .habit-check-inner{opacity:1}
+.habit-check-inner svg{width:12px;height:12px;stroke:#000;stroke-width:2.5;fill:none}
+.habit-info{flex:1;position:relative;z-index:1;min-width:0}
+.habit-name{font-size:14px;font-weight:500;color:var(--text);line-height:1.3;transition:color 0.2s}
+.habit-card.done .habit-name{color:var(--muted)}
+.habit-sub{font-size:11px;color:var(--hint);margin-top:2px;line-height:1.3;transition:color 0.2s}
+.habit-card.done .habit-sub{color:var(--hint)}
+.habit-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;position:relative;z-index:1}
+
+/* QUOTE */
+.quote-card{background:var(--surface);border:0.5px solid var(--border);border-left:2px solid var(--green);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:12px 14px;margin-top:6px;margin-bottom:14px}
+.quote-text{font-family:'DM Serif Display',serif;font-style:italic;font-size:15px;color:var(--muted);line-height:1.6}
+
+/* STATS VIEW */
+.stats-view{}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat-card.wide{grid-column:1/-1}
+.stat-num{font-size:32px;font-weight:300;color:var(--text);line-height:1}
+.stat-num strong{font-weight:600}
+.stat-label{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:0.06em}
+.stat-accent{color:var(--green)}
+
+/* WEEK CALENDAR */
+.week-row{display:flex;gap:6px;margin-bottom:14px}
+.week-day{flex:1;background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
+.week-day.today-day{border-color:var(--green);border-width:1px}
+.week-day .wd-name{font-size:9px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:4px}
+.week-day .wd-num{font-size:13px;font-weight:500;color:var(--text);margin-bottom:5px}
+.week-day .wd-bar{height:3px;border-radius:2px;background:var(--hint);overflow:hidden;margin:0 2px}
+.week-day .wd-fill{height:100%;background:var(--green);border-radius:2px}
+.week-day .wd-pct{font-size:9px;color:var(--muted);margin-top:4px}
+
+/* COURSERA PROGRESS */
+.coursera-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.coursera-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.coursera-icon{width:34px;height:34px;border-radius:8px;background:#0056D2;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.coursera-title{font-size:14px;font-weight:500;color:var(--text)}
+.coursera-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.coursera-modules{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.module-dot{height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;border:0.5px solid var(--border)}
+.module-dot.done{background:var(--green-dim);border-color:rgba(74,222,128,0.3);color:var(--green)}
+.module-dot.remaining{background:var(--surface2);color:var(--hint)}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;padding:10px 20px;padding-bottom:calc(env(safe-area-inset-bottom,10px) + 10px);background:rgba(10,10,15,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:0.5px solid var(--border);z-index:100;display:flex;gap:4px}
+.bnav-btn{flex:1;padding:8px 4px;background:transparent;border:none;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;letter-spacing:0.04em;color:var(--muted);cursor:pointer;transition:all 0.2s;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bnav-btn .bnav-icon{font-size:20px;transition:all 0.2s}
+.bnav-btn.active{color:var(--green)}
+.bnav-btn.active .bnav-icon{transform:scale(1.1)}
+
+/* View containers */
+.view{display:none}
+.view.active{display:block}
+
+/* Celebration */
+@keyframes celebrate{0%{transform:scale(1)}50%{transform:scale(1.4) rotate(10deg)}100%{transform:scale(1)}}
+.celebrate{animation:celebrate 0.35s ease}
+
+/* Fade in */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.section,.day-summary,.date-nav,.quote-card{animation:fadeUp 0.3s ease both}
+.section:nth-child(2){animation-delay:0.05s}
+.section:nth-child(3){animation-delay:0.1s}
+.section:nth-child(4){animation-delay:0.15s}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-title">My<br><span>Growth</span><br>Tracker</div>
+    <div class="header-date">
+      <div class="day-name" id="hdr-dayname"></div>
+      <div class="day-num" id="hdr-daynum"></div>
+    </div>
+  </div>
+  <div class="break-strip">
+    <span class="break-days" id="break-days-left"></span>
+    <div class="break-track"><div class="break-fill" id="break-fill"></div></div>
+    <span class="break-label" id="break-pct-label"></span>
+  </div>
+</div>
+
+<div class="nav-tabs" id="nav-tabs" style="display:none"></div>
+
+<div class="scroll-area" id="scroll-area">
+  <!-- Today view -->
+  <div class="view active" id="view-today">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeDay(-1)">‹</button>
+      <div class="date-nav-center">
+        <div class="full-date" id="full-date-label"></div>
+        <div id="today-badge" class="today-badge" style="display:none">Today</div>
+      </div>
+      <button class="date-nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+
+    <div class="day-summary" id="day-summary">
+      <div class="day-ring">
+        <svg width="54" height="54" viewBox="0 0 54 54">
+          <circle cx="27" cy="27" r="22" fill="none" stroke="#1c1c2a" stroke-width="5"/>
+          <circle id="ring-circle" cx="27" cy="27" r="22" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2" style="transition:stroke-dashoffset 0.5s ease"/>
+        </svg>
+        <div class="day-ring-center">
+          <div class="day-ring-pct" id="ring-pct">0%</div>
+          <div class="day-ring-label">done</div>
+        </div>
+      </div>
+      <div class="day-summary-text">
+        <div class="summary-num" id="summary-num">0 <strong>/ 11</strong> habits</div>
+        <div class="summary-msg" id="summary-msg">Let's start the day strong 💪</div>
+      </div>
+    </div>
+
+    <div id="habits-container"></div>
+
+    <div class="quote-card">
+      <div class="quote-text" id="quote-text"></div>
+    </div>
+  </div>
+
+  <!-- Stats view -->
+  <div class="view" id="view-stats">
+    <div style="margin-bottom:14px">
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--text);margin-bottom:4px">Your growth <span style="color:var(--green);font-style:italic">so far</span></div>
+      <div style="font-size:12px;color:var(--muted)">May 11 → Aug 14, 2026</div>
+    </div>
+
+    <div class="week-row" id="week-row"></div>
+
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-days">0</div>
+        <div class="stat-label">Days tracked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-habits">0</div>
+        <div class="stat-label">Habits done</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-streak">0🔥</div>
+        <div class="stat-label">Day streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-gym">0</div>
+        <div class="stat-label">Gym sessions</div>
+      </div>
+      <div class="stat-card wide">
+        <div class="stat-num" id="stat-coursera"><strong class="stat-accent">3</strong>/7</div>
+        <div class="stat-label">Coursera modules complete</div>
+      </div>
+    </div>
+
+    <div class="coursera-card">
+      <div class="coursera-header">
+        <div class="coursera-icon">📊</div>
+        <div>
+          <div class="coursera-title">Digital Marketing & E-Commerce</div>
+          <div class="coursera-sub">Google Certificate · 7 modules</div>
+        </div>
+      </div>
+      <div class="coursera-modules" id="coursera-modules"></div>
+    </div>
+
+    <div class="stat-card wide" style="margin-bottom:10px">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.06em">Best habits this break</div>
+      <div id="best-habits"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="bnav-btn active" id="bnav-today" onclick="switchTab('today')">
+    <span class="bnav-icon">☀️</span>Today
+  </button>
+  <button class="bnav-btn" id="bnav-stats" onclick="switchTab('stats')">
+    <span class="bnav-icon">📈</span>Progress
+  </button>
+</div>
+
+<script>
+const START = new Date('2026-05-11');
+const END = new Date('2026-08-14');
+const TOTAL_DAYS = Math.ceil((END - START) / 86400000) + 1;
+
+const HABITS = [
+  {id:'coursera', section:'Academic & professional', color:'var(--blue)', label:'Coursera lesson', sub:'One lesson or quiz — 20 min max'},
+  {id:'reading', section:'Academic & professional', color:'var(--blue)', label:'Business reading', sub:'Article, newsletter, or chapter'},
+  {id:'portfolio', section:'Academic & professional', color:'var(--blue)', label:'Portfolio or project work', sub:'Any progress counts'},
+  {id:'mktg', section:'Learning & skills', color:'var(--purple)', label:'Marketing or PM concept', sub:'One concept or framework today'},
+  {id:'notes', section:'Learning & skills', color:'var(--purple)', label:'Capture one insight', sub:'Notes, Notion, journal — anything'},
+  {id:'gym', section:'Physical', color:'var(--amber)', label:'Gym session', sub:'Drive there, show up — that\'s the win'},
+  {id:'active', section:'Physical', color:'var(--amber)', label:'Active time or walk', sub:'15 min on rest days counts too'},
+  {id:'water', section:'Physical', color:'var(--amber)', label:'Stay hydrated', sub:'8 glasses today'},
+  {id:'reflect', section:'Mental & personal', color:'var(--pink)', label:'5-min reflection', sub:'What went well today?'},
+  {id:'noscreen', section:'Mental & personal', color:'var(--pink)', label:'Screen-free wind-down', sub:'30 min before bed, no phone'},
+  {id:'grateful', section:'Mental & personal', color:'var(--pink)', label:'Gratitude moment', sub:'Name one thing you\'re grateful for'},
+];
+
+const SECTION_COLORS = {
+  'Academic & professional': 'var(--blue)',
+  'Learning & skills': 'var(--purple)',
+  'Physical': 'var(--amber)',
+  'Mental & personal': 'var(--pink)',
+};
+
+const SECTION_ICONS = {
+  'Academic & professional': '📚',
+  'Learning & skills': '🧠',
+  'Physical': '🏋️',
+  'Mental & personal': '🌿',
+};
+
+const QUOTES = [
+  "You don't have to be extreme, just consistent.",
+  "Small steps every day add up to big leaps.",
+  "Progress, not perfection.",
+  "Show up for yourself today.",
+  "Every expert was once a beginner.",
+  "Growth is not always loud — sometimes it's quiet and steady.",
+  "Today's effort is tomorrow's edge.",
+  "Invest in yourself — it pays the best interest.",
+  "You're building the person you want to become.",
+  "Rest is part of growth. Be kind to yourself.",
+  "One percent better every day.",
+  "Discipline is choosing what you want most over what you want now.",
+  "Your future self will thank you.",
+  "The grind is quiet. The results are loud.",
+  "Stay consistent. Stay patient. Trust the process.",
+];
+
+const MESSAGES = [
+  ["Let's start the day strong 💪", "Keep going, you're doing great!", "Halfway there — stay focused!", "Almost done — finish strong!", "Day complete! You showed up 🌟"],
+  [1, 3, 6, 9, 11]
+];
+
+const STORAGE_KEY = 'growth_tracker_v1';
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { return {}; }
+}
+function saveData(d) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch(e) {}
+}
+
+let allData = loadData();
+let viewDate = new Date();
+if (viewDate < START) viewDate = new Date(START);
+
+function dateKey(d) { return d.toISOString().slice(0,10); }
+
+function getDayChecks(d) { return allData[dateKey(d)] || {}; }
+function countDone(d) {
+  const c = getDayChecks(d);
+  return HABITS.filter(h => c[h.id]).length;
+}
+
+// HEADER
+function renderHeader() {
+  const now = new Date();
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('hdr-dayname').textContent = days[now.getDay()];
+  document.getElementById('hdr-daynum').textContent = now.getDate();
+  const daysGone = Math.max(0, Math.ceil((now - START) / 86400000));
+  const daysLeft = Math.max(0, Math.ceil((END - now) / 86400000));
+  const pct = Math.min(100, Math.round((daysGone / TOTAL_DAYS) * 100));
+  document.getElementById('break-fill').style.width = pct + '%';
+  document.getElementById('break-days-left').textContent = daysLeft + 'd left';
+  document.getElementById('break-pct-label').textContent = pct + '% complete';
+}
+
+// TODAY VIEW
+function renderToday() {
+  const key = dateKey(viewDate);
+  const checks = allData[key] || {};
+  const today = new Date();
+  const isToday = dateKey(today) === key;
+
+  const fullDate = viewDate.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('full-date-label').textContent = fullDate;
+  document.getElementById('today-badge').style.display = isToday ? 'inline-block' : 'none';
+
+  const done = HABITS.filter(h => checks[h.id]).length;
+  const total = HABITS.length;
+  const pct = Math.round((done/total)*100);
+  const circ = 2 * Math.PI * 22;
+  const offset = circ - (pct/100)*circ;
+  document.getElementById('ring-circle').style.strokeDashoffset = offset;
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('summary-num').innerHTML = `${done} <strong>/ ${total}</strong> habits`;
+
+  let msg = MESSAGES[0][0];
+  if (done >= total) msg = MESSAGES[0][4];
+  else if (done >= 9) msg = MESSAGES[0][3];
+  else if (done >= 6) msg = MESSAGES[0][2];
+  else if (done >= 3) msg = MESSAGES[0][1];
+  document.getElementById('summary-msg').textContent = msg;
+
+  // Group habits by section
+  const sections = {};
+  HABITS.forEach(h => {
+    if (!sections[h.section]) sections[h.section] = [];
+    sections[h.section].push(h);
+  });
+
+  const container = document.getElementById('habits-container');
+  container.innerHTML = '';
+  Object.entries(sections).forEach(([secName, items]) => {
+    const secDone = items.filter(h => checks[h.id]).length;
+    const sec = document.createElement('div');
+    sec.className = 'section';
+    sec.innerHTML = `<div class="section-label"><span class="s-icon">${SECTION_ICONS[secName]}</span>${secName}<span class="s-count">${secDone}/${items.length}</span></div>`;
+    items.forEach(habit => {
+      const isDone = !!checks[habit.id];
+      const card = document.createElement('div');
+      card.className = 'habit-card' + (isDone ? ' done' : '');
+      card.innerHTML = `
+        <div class="habit-check">
+          <div class="habit-check-inner">
+            <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>
+          </div>
+        </div>
+        <div class="habit-info">
+          <div class="habit-name">${habit.label}</div>
+          <div class="habit-sub">${habit.sub}</div>
+        </div>
+        <div class="habit-dot" style="background:${habit.color};opacity:${isDone?'0.8':'0.3'}"></div>`;
+      card.addEventListener('click', () => toggleHabit(habit.id, card));
+      sec.appendChild(card);
+    });
+    container.appendChild(sec);
+  });
+
+  const dayNum = Math.max(1, Math.ceil((viewDate - START) / 86400000) + 1);
+  document.getElementById('quote-text').textContent = '"' + QUOTES[dayNum % QUOTES.length] + '"';
+}
+
+function toggleHabit(id, card) {
+  const key = dateKey(viewDate);
+  if (!allData[key]) allData[key] = {};
+  allData[key][id] = !allData[key][id];
+  saveData(allData);
+  if (allData[key][id]) card.classList.add('celebrate');
+  setTimeout(() => card.classList.remove('celebrate'), 400);
+  renderToday();
+}
+
+function changeDay(n) {
+  const d = new Date(viewDate);
+  d.setDate(d.getDate() + n);
+  if (d < START || d > END) return;
+  viewDate = d;
+  renderToday();
+  document.getElementById('scroll-area').scrollTop = 0;
+}
+
+// STATS VIEW
+function renderStats() {
+  const today = new Date();
+  let totalDone = 0, gymCount = 0, courseraCount = 0, daysTracked = 0, streak = 0;
+
+  for (let d = new Date(START); d <= today && d <= END; d.setDate(d.getDate()+1)) {
+    const c = allData[dateKey(d)] || {};
+    const done = HABITS.filter(h => c[h.id]).length;
+    if (done > 0) daysTracked++;
+    totalDone += done;
+    if (c.gym) gymCount++;
+    if (c.coursera) courseraCount++;
+  }
+
+  // Streak
+  for (let i = 0; i <= 100; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    if (d < START) break;
+    const done = countDone(d);
+    if (done >= Math.ceil(HABITS.length * 0.5)) streak++;
+    else if (i > 0) break;
+  }
+
+  document.getElementById('stat-days').textContent = daysTracked;
+  document.getElementById('stat-habits').textContent = totalDone;
+  document.getElementById('stat-streak').innerHTML = streak + '<span style="font-size:20px">🔥</span>';
+  document.getElementById('stat-gym').textContent = gymCount;
+  const totalCoursera = 3 + courseraCount;
+  document.getElementById('stat-coursera').innerHTML = `<strong class="stat-accent">${Math.min(totalCoursera,7)}</strong>/7`;
+
+  // Week row
+  const weekRow = document.getElementById('week-row');
+  weekRow.innerHTML = '';
+  const days = ['S','M','T','W','T','F','S'];
+  for (let i = -3; i <= 3; i++) {
+    const d = new Date(today); d.setDate(d.getDate() + i);
+    if (d < START || d > END) { weekRow.innerHTML += `<div class="week-day" style="opacity:0.2"><div class="wd-name">-</div><div class="wd-num">-</div></div>`; continue; }
+    const done = countDone(d);
+    const pct = Math.round((done / HABITS.length) * 100);
+    const isT = i === 0;
+    const el = document.createElement('div');
+    el.className = 'week-day' + (isT ? ' today-day' : '');
+    el.innerHTML = `<div class="wd-name">${days[d.getDay()]}</div><div class="wd-num">${d.getDate()}</div><div class="wd-bar"><div class="wd-fill" style="width:${pct}%"></div></div><div class="wd-pct">${done>0?pct+'%':''}</div>`;
+    weekRow.appendChild(el);
+  }
+
+  // Coursera modules
+  const modEl = document.getElementById('coursera-modules');
+  modEl.innerHTML = '';
+  for (let i = 1; i <= 7; i++) {
+    const isDone = i <= Math.min(totalCoursera, 7);
+    modEl.innerHTML += `<div class="module-dot ${isDone?'done':'remaining'}">${i}</div>`;
+  }
+
+  // Best habits
+  const habitCounts = {};
+  HABITS.forEach(h => { habitCounts[h.id] = 0; });
+  Object.values(allData).forEach(day => {
+    HABITS.forEach(h => { if (day[h.id]) habitCounts[h.id]++; });
+  });
+  const sorted = HABITS.map(h => ({...h, count: habitCounts[h.id]})).sort((a,b) => b.count - a.count).slice(0,4);
+  const bestEl = document.getElementById('best-habits');
+  bestEl.innerHTML = '';
+  sorted.forEach(h => {
+    bestEl.innerHTML += `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:0.5px solid var(--border)"><div style="width:8px;height:8px;border-radius:50%;background:${h.color};flex-shrink:0"></div><div style="flex:1;font-size:13px;color:var(--text)">${h.label}</div><div style="font-size:12px;color:var(--muted)">${h.count}x</div></div>`;
+  });
+}
+
+let currentTab = 'today';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + tab).classList.add('active');
+  document.getElementById('bnav-' + tab).classList.add('active');
+  document.getElementById('scroll-area').scrollTop = 0;
+  if (tab === 'stats') renderStats();
+}
+
+// Init
+renderHeader();
+renderToday();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
